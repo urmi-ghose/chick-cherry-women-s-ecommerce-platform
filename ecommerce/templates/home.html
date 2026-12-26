@@ -8,28 +8,50 @@
   {% if slider_items %}
     <div id="bannerCarousel" class="carousel slide" data-ride="carousel">
       <ol class="carousel-indicators">
-        {% for item in slider_items %}
-        <li data-target="#bannerCarousel" data-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active"{% endif %}></li>
-        {% endfor %}
+        <li data-target="#bannerCarousel" data-slide-to="0" class="active"></li>
+        <li data-target="#bannerCarousel" data-slide-to="1"></li>
+        <li data-target="#bannerCarousel" data-slide-to="2"></li>
+        <li data-target="#bannerCarousel" data-slide-to="3"></li>
       </ol>
       <div class="carousel-inner">
-        {% for item in slider_items %}
-        <div class="carousel-item {% if forloop.first %}active{% endif %}"
-             {% if item.media_type == 'image' %}data-interval="{{ item.duration }}"{% else %}data-interval="false"{% endif %}>
-          {% if item.media_type == 'video' %}
-          <video autoplay muted playsinline data-carousel-video>
+        <!-- Slide 1: video_1.mp4 -->
+        <div class="carousel-item active" data-interval="false">
+          <video class="d-block w-100" autoplay muted playsinline data-carousel-video>
+            <source src="{% static 'videos/video_1.mp4' %}" type="video/mp4">
+          </video>
+        </div>
+
+        <!-- Slide 2: dynamic item (or fallback) -->
+        {% with item=slider_items.1 %}
+        <div class="carousel-item" {% if item and item.media_type == 'image' %}data-interval="{{ item.duration }}"{% else %}data-interval="3000"{% endif %}>
+          {% if item and item.media_type == 'video' %}
+          <video class="d-block w-100" autoplay muted playsinline data-carousel-video>
             <source src="{{ item.video.url }}">
           </video>
-          {% else %}
+          {% elif item and item.image %}
           <img src="{{ item.image.url }}" class="d-block w-100" alt="{{ item.caption }}">
+          {% else %}
+          <img src="{% static 'images/banners/Brown and Orange Fashion Autumn Sale Banner.png' %}" class="d-block w-100" alt="Banner">
           {% endif %}
-          {% if item.caption %}
+          {% if item and item.caption %}
           <div class="carousel-caption d-none d-md-block">
             <p style="background:rgba(0,0,0,.45);display:inline-block;padding:4px 12px;border-radius:6px;">{{ item.caption }}</p>
           </div>
           {% endif %}
         </div>
-        {% endfor %}
+        {% endwith %}
+
+        <!-- Slide 3: video_2.mp4 -->
+        <div class="carousel-item" data-interval="false">
+          <video class="d-block w-100" autoplay muted playsinline data-carousel-video>
+            <source src="{% static 'videos/video_2.mp4' %}" type="video/mp4">
+          </video>
+        </div>
+
+        <!-- Slide 4: image slide (update filename/path to match your uploaded image) -->
+        <div class="carousel-item" data-interval="4000">
+          <img src="{% static 'images/banners/slide_4.png' %}" class="d-block w-100" alt="Slide 4 Banner">
+        </div>
       </div>
       <a class="carousel-control-prev" href="#bannerCarousel" role="button" data-slide="prev">
         <span class="carousel-control-prev-icon" aria-hidden="true"></span>
@@ -44,7 +66,6 @@
     (function(){
       var $c = $('#bannerCarousel');
       $c.on('slide.bs.carousel', function(e){
-        // pause auto-advance; will resume after video ends or image interval
         var $prev = $(e.relatedTarget).prev();
         var vid = $prev.find('video[data-carousel-video]')[0];
         if(vid){ vid.pause(); }
@@ -59,7 +80,6 @@
           vid.onended = function(){ $c.carousel('next'); };
         }
       });
-      // handle first slide if it's a video
       var $first = $c.find('.carousel-item.active');
       var firstVid = $first.find('video[data-carousel-video]')[0];
       if(firstVid){
@@ -72,12 +92,26 @@
     {% else %}
     <div id="bannerCarousel" class="carousel slide" data-ride="carousel" data-interval="3000">
       <div class="carousel-inner">
-        <div class="carousel-item active">
-          <img src="{% static 'images/banners/Brown and Orange Fashion Autumn Sale Banner.png' %}" alt="Banner">
+        <div class="carousel-item active" data-interval="false">
+          <video class="d-block w-100" autoplay muted playsinline data-carousel-video>
+            <source src="{% static 'videos/video_1.mp4' %}" type="video/mp4">
+          </video>
+        </div>
+        <div class="carousel-item">
+          <img src="{% static 'images/banners/Brown and Orange Fashion Autumn Sale Banner.png' %}" class="d-block w-100" alt="Banner">
+        </div>
+        <div class="carousel-item" data-interval="false">
+          <video class="d-block w-100" autoplay muted playsinline data-carousel-video>
+            <source src="{% static 'videos/video_2.mp4' %}" type="video/mp4">
+          </video>
+        </div>
+        <div class="carousel-item" data-interval="4000">
+          <img src="{% static 'images/banners/slide_4.png' %}" class="d-block w-100" alt="Slide 4 Banner">
         </div>
       </div>
     </div>
     {% endif %}
+</section>
 </section>
 <!-- ========================= BANNER CAROUSEL END ========================= -->
 
