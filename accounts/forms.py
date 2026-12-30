@@ -88,7 +88,7 @@ class RegistrationForm(forms.ModelForm):
         import re
 
         password_regex = (
-            r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$"
+            r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&]{8,}$"
 "
         )
         common_words = ["password", "123456", "qwerty", "admin", "user"]
