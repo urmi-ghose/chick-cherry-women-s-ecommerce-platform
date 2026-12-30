@@ -313,7 +313,7 @@ def google_login(request):
     request.session["google_oauth_state"] = state
 
     redirect_uri = getattr(settings, "GOOGLE_REDIRECT_URI", "") or request.build_absolute_uri(reverse("accounts:google_callback"))
-
+print("GOOGLE OAUTH REDIRECT URI:", redirect_uri)
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
