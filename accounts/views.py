@@ -39,13 +39,7 @@ def register(request):
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
 
-            # Console log the form data
-            print("User Registration Form Data:")
-            print(f"First Name: {first_name}")
-            print(f"Last Name: {last_name}")
-            print(f"Phone Number: {phone_number}")
-            print(f"Email: {email}")
-            print(f"Password: {password}")
+          
             username = email.split("@")[0]
             user = Account.objects.create_user(
                 first_name=first_name,

@@ -20,27 +20,36 @@ BASE_DIR = Path(__file__).resolve(strict=True).parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config("SECRET_KEY", default="toc(hoqz8q(_&9#8bpxf^%%n2kw@=60^z_h1lgavt95=po8-8&")
+SECRET_KEY = config("SECRET_KEY")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config("DEBUG", default=True, cast=bool)
+DEBUG = config("DEBUG", default=False, cast=bool)
+
 
 def _parse_hosts(val):
-    hosts = []
-    for h in val.split(","):
-        h = h.strip()
-        if not h:
-            continue
-        if h.startswith("*."):
-            hosts.append(h[1:])  # Django uses leading dot (.onrender.com) for wildcard subdomains
-        hosts.append(h)
-    return list(set(hosts)) if hosts else ["*"]
+    hosts = [
+        host.strip()
+        for host in val.split(",")
+        if host.strip()
+    ]
 
-ALLOWED_HOSTS = _parse_hosts(config("ALLOWED_HOSTS", default="*"))
+    return hosts
 
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in config("CSRF_TRUSTED_ORIGINS", default="https://*.onrender.com,https://*.railway.app,http://localhost:8000,http://127.0.0.1:8000").split(",") if o.strip()]
 
+ALLOWED_HOSTS = _parse_hosts(
+    config(
+        "ALLOWED_HOSTS",
+        default="chick-cherry-womens-ecommerce-platform.onrender.com",
+    )
+)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in config(
+        "CSRF_TRUSTED_ORIGINS",
+        default="https://chick-cherry-womens-ecommerce-platform.onrender.com",
+    ).split(",")
+    if origin.strip()
+]
 
 # Application definition
 
@@ -170,15 +179,23 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Email configuration
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
 EMAIL_HOST = config("EMAIL_HOST", default="smtp.gmail.com")
 EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
-EMAIL_HOST_USER = config("EMAIL_USER", default="istiakadil8@gmail.com")
-EMAIL_HOST_PASSWORD = config("EMAIL_APP_PASSWORD", default="ssaeqmfszkonvgnd")
-EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 
-# Email service URL for nodemailer fallback
-EMAIL_SERVICE_URL = "http://localhost:3001/send-email"
+EMAIL_HOST_USER = config("EMAIL_USER")
+EMAIL_HOST_PASSWORD = config("EMAIL_APP_PASSWORD")
 
+EMAIL_USE_TLS = config(
+    "EMAIL_USE_TLS",
+    default=True,
+    cast=bool,
+)
+
+EMAIL_SERVICE_URL = config(
+    "EMAIL_SERVICE_URL",
+    default="",
+)
 # Payment Method Settings
 PAYMENT_MODE = "sandbox"  # 'sandbox' or 'live'
 

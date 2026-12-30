@@ -489,7 +489,7 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
   }
   function validatePassword(v) {
-    return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(v) &&
+    return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/.test(v) &&
       !['password','123456','qwerty','admin','user'].some(w => v.toLowerCase().includes(w));
   }
 
