@@ -1,93 +1,149 @@
+
 const express = require("express");
-const nodemailer = require("nodemailer");
-const cors = require("cors");
-require("dotenv").config();
 
 const app = express();
-const PORT = process.env.PORT || 3001;
-const EMAIL_USER = process.env.EMAIL_USER;
-const EMAIL_APP_PASSWORD = process.env.EMAIL_APP_PASSWORD;
 
-// === Transporter creation using Gmail SMTP ===
-const createTransporter = () => {
-  return nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587, // 587 = STARTTLS, 465 = SSL/TLS
-    secure: false, // false for port 587 (STARTTLS)
-    auth: {
-      user: EMAIL_USER,
-      pass: EMAIL_APP_PASSWORD,
-    },
+app.use(express.json({ limit: "1mb" }));
+
+const PORT = process.env.PORT || 10000;
+
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
+const EMAIL_FROM = process.env.EMAIL_FROM;
+const EMAIL_FROM_NAME =
+  process.env.EMAIL_FROM_NAME || "Chick Cherry";
+
+// Health endpoint
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Chick Cherry email service is running",
   });
-};
+});
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Simple startup verification to fail fast if SMTP creds are wrong
-const verifyTransporter = async () => {
-  const transporter = createTransporter();
-  try {
-    await transporter.verify(); // checks connection and authentication
-    console.log("SMTP connection verified");
-  } catch (err) {
-    console.error(
-      "SMTP verify failed — check EMAIL_USER / EMAIL_APP_PASSWORD and network:",
-      err.message
-    );
-    // don't exit; you may want service to continue for local testing — comment out if you prefer process.exit(1)
-  }
-};
-
-// Email sending endpoint
+// Send email through Brevo
 app.post("/send-email", async (req, res) => {
-  const { to, subject, html, text } = req.body;
+  try {
+    if (!BREVO_API_KEY || !EMAIL_FROM) {
+      console.error("Brevo configuration is missing.");
 
-  if (!to || !subject || (!html && !text)) {
+      return res.status(500).json({
+        success: false,
+        error: "Email service is not configured",
+      });
+    }
+
+    const { to, subject, html, text } = req.body || {};
+
+    if (
+      typeof to !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "A valid recipient email is required",
+      });
+    }
+
+    if (
+      typeof subject !== "string" ||
+      !subject.trim() ||
+      (!html && !text)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Subject and email content are required",
+      });
+    }
+
+    if (
+      (html && typeof html !== "string") ||
+      (text && typeof text !== "string")
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid email content",
+      });
+    }
+
+    const payload = {
+      sender: {
+        name: EMAIL_FROM_NAME,
+        email: EMAIL_FROM,
+      },
+      to: [
+        {
+          email: to,
+        },
+      ],
+      subject: subject,
+      ...(html ? { htmlContent: html } : {}),
+      ...(!html && text ? { textContent: text } : {}),
+    };
+
+    const response = await fetch(
+      "https://api.brevo.com/v3/smtp/email",
+      {
+        method: "POST",
+        headers: {
+          "accept": "application/json",
+          "api-key": BREVO_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      console.error("Brevo API error:", {
+        status: response.status,
+        code: result.code || "UNKNOWN",
+        message: result.message || "Email rejected",
+      });
+
+      return res.status(502).json({
+        success: false,
+        error: "Brevo rejected the email request",
+      });
+    }
+
+    console.log("Brevo accepted email:", result.messageId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Email accepted by Brevo",
+      messageId: result.messageId,
+    });
+
+  } catch (error) {
+    console.error("Email service error:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      error: "Unable to send email",
+    });
+  }
+});
+
+// Invalid JSON handler
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400) {
     return res.status(400).json({
       success: false,
-      message: "Missing required fields: to, subject, and html or text",
+      error: "Invalid JSON",
     });
   }
 
-  const transporter = createTransporter();
+  console.error("Server error:", err.message);
 
-  const mailOptions = {
-    from: EMAIL_USER,
-    to: to,
-    subject: subject,
-    html: html,
-    text: text,
-  };
-
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log("Email sent successfully:", info.messageId);
-    res.json({
-      success: true,
-      message: "Email sent successfully",
-      messageId: info.messageId,
-    });
-  } catch (error) {
-    console.error("Email sending failed:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to send email",
-      error: error && error.message ? error.message : String(error),
-    });
-  }
+  return res.status(500).json({
+    success: false,
+    error: "Internal server error",
+  });
 });
 
-// Health check endpoint
-app.get("/health", (req, res) => {
-  res.json({ status: "Email service is running" });
-});
-
-// Start server and verify SMTP once
-app.listen(PORT, async () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`Email service running on port ${PORT}`);
-  await verifyTransporter();
 });
-
-module.exports = app;
